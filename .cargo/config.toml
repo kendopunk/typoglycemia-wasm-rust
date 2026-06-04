@@ -1,0 +1,6 @@
+# .cargo/config.toml
+# Activate getrandom's wasm_js backend for the wasm32-unknown-unknown target.
+# The `wasm_js` Cargo feature alone is not enough (getrandom >= 0.3 requires
+# both the feature and this cfg flag to select the JS backend).
+[target.wasm32-unknown-unknown]
+rustflags = ["--cfg", "getrandom_backend=\"wasm_js\""]

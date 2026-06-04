@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Typoglycemia</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h1 class="title">
+        Typoglycemia <span id="mode-emoji" aria-hidden="true"></span>
+      </h1>
+
+      <label for="input" class="label">Input</label>
+      <textarea
+        id="input"
+        class="textarea"
+        rows="5"
+        placeholder="Type or paste text here…"
+      ></textarea>
+
+      <label for="mode" class="label">Conversion mode</label>
+      <select id="mode" class="select">
+        <option value="typoglycemia">Typoglycemia</option>
+        <option value="leet1">Leet (1)</option>
+        <option value="leet2">Leet (2)</option>
+        <option value="leet3">Leet (3)</option>
+      </select>
+
+      <button id="convert" class="btn btn-primary">Convert</button>
+
+      <label for="output" class="label">Output</label>
+      <textarea
+        id="output"
+        class="textarea"
+        rows="5"
+        placeholder="Result will appear here…"
+        readonly
+      ></textarea>
+
+      <button id="copy" class="btn btn-secondary">Copy to clipboard</button>
+
+      <div
+        id="emoji-picker"
+        hidden
+        aria-label="Emoji suggestions"
+        role="listbox"
+      ></div>
+    </div>
+
+    <!-- Module scripts are deferred by default; DOM is ready when this runs. -->
+    <script type="module" src="js/popup.js"></script>
+  </body>
+</html>

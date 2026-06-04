@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Typoglycemia",
+  "description": "Scramble text with typoglycemia and leet-speak transformations powered by Rust + WASM.",
+  "version": "0.1.0",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Typoglycemia"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "permissions": ["clipboardWrite"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "typoglycemia@typoglycemia-wasm-rust",
+      "strict_min_version": "109.0"
+    }
+  }
+}
