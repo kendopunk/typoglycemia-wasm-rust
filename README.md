@@ -33,6 +33,8 @@ The popup also provides an inline **emoji shortcode picker** (Slack-style `:shor
 ├── Cargo.toml                # Rust manifest
 ├── src/
 │   └── lib.rs                # WASM-exported functions
+├── docs/
+│   └── images                # screen captures
 └── extension/                # Chrome extension root ("Load unpacked" this folder)
     ├── manifest.json         # Manifest V3
     ├── popup.html
@@ -62,7 +64,7 @@ Verify your setup:
 ```bash
 cargo --version          # tested with 1.96+
 wasm-pack --version      # tested with 0.12.1
-rustup target list --installed | grep wasm32
+rustup target list --installed | grep wasm32    # wasm32-unknown-unknown
 ```
 
 ---
