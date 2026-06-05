@@ -1,6 +1,16 @@
 # Typoglycemia — Rust + WASM Browser Extension
 
-A Chrome extension that scrambles text using the **typoglycemia** algorithm and **leet-speak** variants, powered by a Rust library compiled to WebAssembly via `wasm-pack`. The popup also provides an inline **emoji shortcode picker** (Slack-style `:shortcode:` completion) backed by the same WASM module.
+A Chrome extension that scrambles text using the **typoglycemia** algorithm and **leet-speak** variants, powered by a Rust library compiled to WebAssembly via `wasm-pack`.
+
+<p align="center">
+  <img src="docs/images/screencap.png" width="350" />
+</p>
+
+The popup also provides an inline **emoji shortcode picker** (Slack-style `:shortcode:` completion) backed by the same WASM module.
+
+<p align="center">
+  <img src="docs/images/screencap_emoji.png" width="350" />
+</p>
 
 ---
 
