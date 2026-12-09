@@ -28,6 +28,10 @@ wasm-pack build \
   --no-typescript \
   $WASM_PACK_FLAGS
 
+# wasm-pack copies the project README into the output folder; the extension
+# doesn't need it, and it would otherwise end up in the packaged zip.
+rm -f extension/js/wasm/README.md
+
 echo ""
 echo "=== Build complete ==="
 echo ""

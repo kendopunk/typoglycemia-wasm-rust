@@ -13,7 +13,14 @@ import init, {
 (async () => {
   // Initialise the WASM module.  The default export resolves once the binary
   // has been fetched, compiled, and instantiated.
-  await init();
+  try {
+    await init();
+  } catch (err) {
+    console.error("Failed to initialise WASM module:", err);
+    document.body.textContent =
+      "Typoglycemia failed to load. Try reloading the extension.";
+    return;
+  }
 
   // ── DOM references ────────────────────────────────────────────────────────
   const inputEl = /** @type {HTMLTextAreaElement} */ (
@@ -41,7 +48,10 @@ import init, {
   // ── Convert button ────────────────────────────────────────────────────────
   convertBtn.addEventListener("click", () => {
     const text = inputEl.value;
-    if (!text.trim()) return;
+    if (!text.trim()) {
+      outputEl.value = "";
+      return;
+    }
 
     let result;
     switch (modeEl.value) {
@@ -65,40 +75,70 @@ import init, {
   });
 
   // ── Copy button ───────────────────────────────────────────────────────────
+  const copyLabel = copyBtn.textContent;
+  let copyResetTimer;
+
+  function flashCopyLabel(text) {
+    copyBtn.textContent = text;
+    clearTimeout(copyResetTimer);
+    copyResetTimer = setTimeout(() => {
+      copyBtn.textContent = copyLabel;
+    }, 1500);
+  }
+
   copyBtn.addEventListener("click", async () => {
     if (!outputEl.value) return;
 
-    await navigator.clipboard.writeText(outputEl.value);
-    const original = copyBtn.textContent;
-    copyBtn.textContent = "Copied!";
-    setTimeout(() => {
-      copyBtn.textContent = original;
-    }, 1500);
+    try {
+      await navigator.clipboard.writeText(outputEl.value);
+      flashCopyLabel("Copied!");
+    } catch (err) {
+      console.error("Clipboard write failed:", err);
+      flashCopyLabel("Copy failed");
+    }
   });
 
   // ── Emoji shortcode picker ────────────────────────────────────────────────
-  // Tracks the index of the ':' that opened the current shortcode sequence.
-  let shortcodeStart = -1;
+  // Shortcode characters: gemoji uses [a-z0-9_+-] (e.g. "+1", "t-rex").
+  const SHORTCODE_FRAGMENT = /^[\w+-]+$/;
 
   /**
-   * Walk backward from the cursor. If we find ':word' with no whitespace in
-   * between, return { start, fragment }. Otherwise return null.
+   * Walk backward from the cursor. If we find ':fragment' with no whitespace
+   * in between, and the ':' is at the start of the text or follows
+   * whitespace (Slack-style, so "12:30" or "Note:a" don't trigger), return
+   * { start, end, fragment }. Otherwise return null.
+   *
+   * Only applies to a collapsed selection (a plain cursor).
    */
   function getShortcodeAtCursor() {
     const pos = inputEl.selectionStart;
+    if (pos !== inputEl.selectionEnd) return null;
     const text = inputEl.value;
     let i = pos - 1;
     while (i >= 0) {
       const ch = text[i];
       if (ch === ":") {
+        if (i > 0 && !/\s/.test(text[i - 1])) return null;
         const fragment = text.slice(i + 1, pos);
-        // Require at least one word character; shortcodes are [A-Za-z0-9_]
-        return /^\w+$/.test(fragment) ? { start: i, fragment } : null;
+        return SHORTCODE_FRAGMENT.test(fragment)
+          ? { start: i, end: pos, fragment: fragment.toLowerCase() }
+          : null;
       }
       if (/\s/.test(ch)) return null;
       i--;
     }
     return null;
+  }
+
+  /** Show or hide the picker based on the text around the cursor. */
+  function refreshPicker() {
+    const match = getShortcodeAtCursor();
+    if (!match) {
+      hidePicker();
+      return;
+    }
+    const results = JSON.parse(search_emojis_by_prefix(match.fragment));
+    showPicker(results);
   }
 
   function positionPicker() {
@@ -113,15 +153,19 @@ import init, {
       hidePicker();
       return;
     }
-    pickerEl.innerHTML = "";
+    pickerEl.replaceChildren();
     matches.forEach(({ emoji, shortcode }, idx) => {
       const btn = document.createElement("button");
       btn.className = "emoji-option" + (idx === 0 ? " selected" : "");
       btn.role = "option";
       btn.dataset.emoji = emoji;
-      btn.innerHTML =
-        `<span class="emoji-glyph">${emoji}</span>` +
-        `<span class="emoji-label">:${shortcode}:</span>`;
+      const glyph = document.createElement("span");
+      glyph.className = "emoji-glyph";
+      glyph.textContent = emoji;
+      const label = document.createElement("span");
+      label.className = "emoji-label";
+      label.textContent = `:${shortcode}:`;
+      btn.append(glyph, label);
       // mousedown fires before the textarea loses focus, so we prevent default
       // to keep focus in the textarea, then do the insertion ourselves.
       btn.addEventListener("mousedown", (e) => {
@@ -136,15 +180,20 @@ import init, {
 
   function hidePicker() {
     pickerEl.hidden = true;
-    shortcodeStart = -1;
   }
 
   function commitEmoji(emoji) {
-    const pos = inputEl.selectionStart;
+    // Re-read the ':fragment' at the cursor now rather than trusting state
+    // saved on the last keystroke: the cursor may have moved since then.
+    const match = getShortcodeAtCursor();
+    if (!match) {
+      hidePicker();
+      return;
+    }
     const text = inputEl.value;
-    inputEl.value = text.slice(0, shortcodeStart) + emoji + text.slice(pos);
+    inputEl.value = text.slice(0, match.start) + emoji + text.slice(match.end);
     // setSelectionRange uses UTF-16 code-unit offsets, same as String.length
-    const newPos = shortcodeStart + emoji.length;
+    const newPos = match.start + emoji.length;
     inputEl.setSelectionRange(newPos, newPos);
     hidePicker();
     inputEl.focus();
@@ -160,20 +209,19 @@ import init, {
   }
 
   // Update the picker whenever the user types.
-  inputEl.addEventListener("input", () => {
-    const match = getShortcodeAtCursor();
-    if (match) {
-      shortcodeStart = match.start;
-      const results = JSON.parse(search_emojis_by_prefix(match.fragment));
-      showPicker(results);
-    } else {
-      hidePicker();
+  inputEl.addEventListener("input", refreshPicker);
+
+  // Re-check when the cursor moves without typing (arrow keys, Home/End,
+  // clicks inside the textarea), so the picker never acts on a stale range.
+  document.addEventListener("selectionchange", () => {
+    if (!pickerEl.hidden && document.activeElement === inputEl) {
+      refreshPicker();
     }
   });
 
   // Keyboard navigation inside the picker.
   inputEl.addEventListener("keydown", (e) => {
-    if (pickerEl.hidden) return;
+    if (pickerEl.hidden || e.isComposing) return;
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();

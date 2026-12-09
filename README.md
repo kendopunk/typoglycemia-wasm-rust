@@ -204,7 +204,7 @@ convert_typoglycemia("Hello world");
 ### `convert_leet(text: string, level: number): string`
 
 Applies typoglycemia scrambling followed by leet-speak character substitutions.
-`level` must be `1`, `2`, or `3`.
+`level` should be `1`, `2`, or `3`; other values are clamped to that range.
 
 ```js
 convert_leet("Hello world", 2);
@@ -224,26 +224,30 @@ mode_emoji("leet3"); // → "3️⃣"
 
 ### `search_emojis_by_prefix(prefix: string): string`
 
-Searches for emojis whose [gemoji](https://github.com/github/gemoji) shortcode
-starts with `prefix`. Returns a JSON string containing up to 10 matches.
+Searches for emojis with a [gemoji](https://github.com/github/gemoji) shortcode
+that starts with `prefix` (case-insensitive). All of an emoji's shortcodes are
+checked, including aliases (e.g. `poop` finds 💩, whose primary shortcode is
+`hankey`). Returns a JSON string containing up to 10 matches.
 
 ```js
 search_emojis_by_prefix("dog");
-// → '[{"emoji":"🐕","shortcode":"dog"},{"emoji":"🌭","shortcode":"hotdog"}]'
+// → '[{"emoji":"🐶","shortcode":"dog"},{"emoji":"🐕","shortcode":"dog2"}]'
 
 search_emojis_by_prefix("");
 // → "[]"
 ```
 
 Backed by `emojis::iter()` from the
-[`emojis`](https://crates.io/crates/emojis) crate (Unicode v17, gemoji v4).
+[`emojis`](https://crates.io/crates/emojis) crate (Unicode v18, gemoji v4.1).
 
 ---
 
 ## Emoji shortcode picker
 
 When typing in the **Input** textarea, a Slack-style picker appears whenever
-the cursor follows a `:` and at least one word character (`[A-Za-z0-9_]`).
+the cursor follows a `:` and at least one shortcode character
+(`[A-Za-z0-9_+-]`, case-insensitive). As in Slack, the `:` must be at the start
+of the text or follow whitespace, so text like `12:30` does not open the picker.
 
 | Action             | Result                                  |
 | ------------------ | --------------------------------------- |
@@ -263,7 +267,6 @@ The picker is dismissed automatically when you click outside it or when the
 | Crate                                                   | Purpose                                                   |
 | ------------------------------------------------------- | --------------------------------------------------------- |
 | [`wasm-bindgen`](https://crates.io/crates/wasm-bindgen) | Rust ↔ JavaScript FFI                                     |
-| [`js-sys`](https://crates.io/crates/js-sys)             | Bindings to built-in JS objects                           |
 | [`typoglycemia`](https://crates.io/crates/typoglycemia) | Core scrambling algorithm                                 |
 | [`emojis`](https://crates.io/crates/emojis)             | Emoji lookup and iteration by shortcode                   |
 | [`getrandom`](https://crates.io/crates/getrandom)       | WASM-compatible random source (required by the scrambler) |
