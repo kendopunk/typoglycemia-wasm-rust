@@ -63,7 +63,7 @@ Verify your setup:
 
 ```bash
 cargo --version          # tested with 1.96+
-wasm-pack --version      # tested with 0.12.1
+wasm-pack --version      # tested with 0.15.1
 rustup target list --installed | grep wasm32    # wasm32-unknown-unknown
 ```
 
